@@ -23,6 +23,8 @@ Everything in this repository is public: code, docs, commit messages, issues and
   SHA, except the Claude review: it calls the shared reusable workflow at its moving `v2` tag,
   since only that repository's maintainer can move its `v*` tags and each release then reaches
   this repository without a pull request here.
+  The Gemini review, which runs only when the maintainer adds the `gemini-review` label, calls its
+  shared workflow at a moving `v1` tag the same way.
 - **Build and test** from the repository root:
   - `swift test --package-path PrinceClockInCore`
   - `scripts/install-xcodegen.sh`, then in `PrinceClockIn/`:
