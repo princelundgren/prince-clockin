@@ -13,18 +13,16 @@ Everything in this repository is public: code, docs, commit messages, issues and
 - **Logins never run through a shell string.** Run `aws`, `databricks`, `gcloud` and `az` as an
   executable plus an argument list, so a session, profile, account or tenant name can't inject a
   command.
-- **Changes land through a pull request**, with signed commits. The Claude review comments on each
-  pull request a person opens from a branch of this repository, once it is out of draft; a fork's
-  or a bot's gets none.
+- **Changes land through a pull request**, with signed commits. The AI review comments on each
+  ready pull request push the maintainer makes; a fork's, a draft or a bot's gets none.
 - **CI runs on the maintainer's self-hosted pool `prince-clockin-macos`**, a fresh macOS VM per
   job with Xcode 27.2, no secrets and no local network. A fork's pull request runs on GitHub's
   `xcode-27` instead. The release's build, signing and upload jobs and CodeQL run on GitHub-hosted
   runners; the release's test job reuses CI, in the pool. Every action is pinned by full commit
-  SHA, except the Claude review: it calls the shared reusable workflow at its moving `v2` tag,
-  since only that repository's maintainer can move its `v*` tags and each release then reaches
-  this repository without a pull request here.
-  The Gemini review, which runs on every ready pull request push the maintainer makes, calls its
-  shared workflow at a moving `v1` tag the same way.
+  SHA, except the AI review (`.github/workflows/ai-review.yml`): it calls
+  `princelundgren/prince-gemini-pr-review-workflow/.github/workflows/ai-review.yml@v1` at its
+  moving `v1` tag, since only that repository's maintainer can move its `v*` tags and each release
+  then reaches this repository without a pull request here.
 - **Build and test** from the repository root:
   - `swift test --package-path PrinceClockInCore`
   - `scripts/install-xcodegen.sh`, then in `PrinceClockIn/`:
