@@ -16,14 +16,14 @@ private func label(
 }
 
 @Suite struct MenuBarLabelTests {
-    @Test func eachStateHasItsSymbol() {
-        #expect(label(.loggingIn(BatchProgress(position: 1, total: 2))).symbolName == "clock.arrow.circlepath")
-        #expect(label(.failure).symbolName == "clock.badge.xmark")
-        #expect(label(.expired(id: prod.id)).symbolName == "clock.badge.xmark")
-        #expect(label(.expiring(id: prod.id, remaining: nineteenMinutes)).symbolName == "clock.badge.exclamationmark")
-        #expect(label(.ok(id: prod.id, remaining: fiveHoursThirteen)).symbolName == "clock")
-        #expect(label(.loggedIn(id: prod.id)).symbolName == "clock")
-        #expect(label(.noTimer).symbolName == "clock")
+    @Test func eachStateHasItsGlyph() {
+        #expect(label(.loggingIn(BatchProgress(position: 1, total: 2))).glyph == .plain)
+        #expect(label(.failure).glyph == .failed)
+        #expect(label(.expired(id: prod.id)).glyph == .failed)
+        #expect(label(.expiring(id: prod.id, remaining: nineteenMinutes)).glyph == .expiring)
+        #expect(label(.ok(id: prod.id, remaining: fiveHoursThirteen)).glyph == .plain)
+        #expect(label(.loggedIn(id: prod.id)).glyph == .plain)
+        #expect(label(.noTimer).glyph == .plain)
     }
 
     @Test func onlyLoggingInPulses() {

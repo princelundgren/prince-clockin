@@ -1,7 +1,7 @@
 ---
 status: live
 governs: [PrinceClockIn/**, PrinceClockInCore/**, scripts/**, .github/workflows/**]
-verified: 2026-12-29
+verified: 2026-12-30
 ---
 
 # PrinceClockIn: design
@@ -23,7 +23,7 @@ arrives before it does, and one click logs in to the logins you choose, in seque
 
 ## Goals
 
-- A timer per login, and in the menu bar a symbol that says whether one needs you, with no
+- A timer per login, and in the menu bar an icon that says whether one needs you, with no
   countdown.
 - A notification a set time before a login expires: 30 minutes by default, changeable in settings,
   and, if the user turns on a notification schedule, held until its next start (owner, 2026-11-20).
@@ -379,31 +379,31 @@ expired. It also runs when the user clicks Check Now in Settings → Logins.
 
 #### Menu bar label
 
-A template SF Symbol and nothing else: no time left and no progress, in any state, since a
-countdown in the menu bar is stressful (owner, 2026-11-20). Urgency shows in the symbol's shape,
-never in colour; the panel has the times.
+A template image of the timer key and nothing else: no time left and no progress, in any state,
+since a countdown in the menu bar is stressful (owner, 2026-11-20). Urgency shows in the glyph's
+shape, never in colour; the panel has the times. The timer key is a tilted key whose round end is a
+timer dial with a slice of time left, the app icon's mark.
 
-| State | Symbol |
+| State | Glyph |
 |---|---|
-| Logging in | `clock.arrow.circlepath`, pulsing |
-| A failure not yet seen, or a failed save | `clock.badge.xmark` |
-| Any login expired | `clock.badge.xmark` |
-| A login expiring | `clock.badge.exclamationmark` |
-| Every timer ok | `clock` |
-| No timer, but a login logged in with no expiry | `clock` |
-| No timer at all | `clock` |
+| Logging in | timer key, pulsing |
+| A failure not yet seen, or a failed save | timer key with an ✕ badge |
+| Any login expired | timer key with an ✕ badge |
+| A login expiring | timer key with an ! badge |
+| Every timer ok | timer key |
+| No timer, but a login logged in with no expiry | timer key |
+| No timer at all | timer key |
 
 - A failure looks like an expiry, and Every timer ok, a login logged in with no expiry and No
-  timer at all share `clock`, because each group asks the same of the user and the panel says
-  which (owner, 2026-11-20).
-- The symbol is an `NSImageView` in the status item's button, since in AppKit only an image view
-  runs SF Symbol effects; Logging in adds the Pulse effect, repeating, and removes it when the
-  state changes, rather than drawing frames by hand, which would imitate what macOS does natively.
-- The symbol is 16 pt, since the menu bar font's 13 pt drew it smaller than many menu bar icons,
-  and the system spaces the item as it spaces any menu bar icon: the button's own image is blank,
-  the size of the symbol and of the dot when shown, and the two are centred over it (owner,
-  2026-11-20).
-- When several apply, the highest row wins. A dot after the symbol means an update is waiting (see
+  timer at all share the plain timer key, because each group asks the same of the user and the
+  panel says which (owner, 2026-11-20).
+- The glyph is drawn in code as an 18×18 pt template `NSImage`, not a custom SF Symbol, which
+  would be sized and placed by symbol metrics rather than the drawing's own box. Symbol effects
+  need a symbol image, so Logging in pulses the image view's layer with a repeating Core Animation
+  opacity animation. With Reduce Motion on, the glyph is dimmed and still instead.
+- The system spaces the item as it spaces any menu bar icon: the button's own image is blank, the
+  size of the glyph and of the dot when shown, and the two are centred over it (owner, 2026-11-20).
+- When several apply, the highest row wins. A dot after the glyph means an update is waiting (see
   Release), in any state.
 - Still valid logins are skipped in every row, so Still valid and no-timer logins alone show the
   No timer at all row. A login logged in with no expiry shows only when no login has a timer, the
@@ -411,7 +411,7 @@ never in colour; the panel has the times.
 - With several expired, the label is about the one that expired first, an invalidated login
   counting from when it was invalidated if that came first; a tie goes to the first stored.
 - A failure is seen once the panel has been shown after it (`NSPopover`'s did-show notification).
-  A failed save keeps its symbol until a save succeeds.
+  A failed save keeps its glyph until a save succeeds.
 - VoiceOver reads one label, such as "PrinceClockIn, prod expiring in 19 minutes".
 - A left click opens the panel and a right click opens the right-click menu.
 - Removing the icon from the menu bar quits the app, which stops timers and notifications.
@@ -434,7 +434,7 @@ other menu bar apps do (owner, 2026-11-20). From top to bottom:
    2. **Save failed**: "Your changes couldn't be saved", then the reason on its own line, then
       "They'll be lost when PrinceClockIn quits." With Try Again, which calls the core's public
       `retrySave()`. It clears itself after a good save, and also posts a notification and puts
-      the failure symbol in the menu bar, since a popover must not be the only place a failure
+      the failure glyph in the menu bar, since a popover must not be the only place a failure
       appears.
    3. **Notifications off**: "Notifications are off, so only the menu bar shows that a login is
       about to expire." With Open System Settings…, which opens System Settings → Notifications →
@@ -485,7 +485,7 @@ list scrolls sooner; any room left after the logins goes to the presets (owner, 
 `panelListHeights` in the core holds the rule.
 
 **Empty states**: with no login tracked, the panel shows SwiftUI's `ContentUnavailableView` in
-place of the tiles: the menu bar's `clock` symbol, "No Logins Yet", what discovery found ("Found 3
+place of the tiles: a `clock` symbol, "No Logins Yet", what discovery found ("Found 3
 AWS SSO sessions and 1 Databricks profile in your config files.") and Add Logins…. When nothing is
 found, the text reads "No AWS SSO sessions, Databricks profiles, gcloud accounts or Azure CLI
 tenants in your config files. Log in once with the aws, databricks, gcloud or az CLI, or add your
@@ -1091,7 +1091,7 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
     for a tenant with no subscription logged in without `--allow-no-subscriptions`; the check
     using the default subscription's user when the profile holds more than one.
 - Not yet checked on a Mac with macOS 26; these behaviours stay unverified:
-  - The menu bar symbol, an image view over a blank button image rather than the button's own
+  - The menu bar glyph, an image view over a blank button image rather than the button's own
     image, which Apple documents as styled for the menu bar, looks right in a light menu bar, over a
     light wallpaper and on an inactive second display.
   - Whether the system highlights the status item while the panel is open, as it does on macOS
@@ -1109,8 +1109,9 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
   - Hiding the item in System Settings' menu bar settings, as well as ⌘-dragging it out, counts
     as removal and quits the app, and after removing it, quitting and reopening the app, the icon
     is back.
-  - Every SF Symbol named here exists on macOS 26: the menu bar's `clock`,
-    `clock.badge.exclamationmark`, `clock.badge.xmark` and `clock.arrow.circlepath`, and the
+  - The menu bar glyph's pulse shows in the menu bar, on every display, and Reduce Motion turns it
+    into the dimmed glyph.
+  - Every SF Symbol named here exists on macOS 26: the empty panel's `clock`, and the
     tiles' and Settings' `exclamationmark.triangle`, `timer`, `xmark.circle`,
     `clock.badge.checkmark`, `checkmark.circle`, `questionmark.circle`, `terminal`, `cloud` and
     `square.stack.3d.up`, Settings' kind symbols `person.badge.key` (gcloud) and `building.2`, the Settings sidebar's `person.badge.key`, `list.bullet`, `bell`,
