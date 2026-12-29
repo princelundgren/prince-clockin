@@ -1,7 +1,7 @@
 ---
 status: live
 governs: [PrinceClockIn/**, PrinceClockInCore/**, scripts/**, .github/workflows/**]
-verified: 2026-11-25
+verified: 2026-12-29
 ---
 
 # PrinceClockIn: design
@@ -916,7 +916,7 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
 - Settings is its own `NSWindow` hosting SwiftUI. A hidden main menu carries ⌘, and ⌘Q, File →
   Close (⌘W) and an Edit menu.
 - Colours come from the app's asset catalog, with light, dark and Increase Contrast variants.
-- Minimum macOS 26 (owner, 2026-11-17). Built with Xcode 27.2 (owner, 2026-11-21): on macOS 27
+- Minimum macOS 26 (owner, 2026-11-17). Built with Xcode 27.3 (Prince, 2026-12-29): on macOS 27
   the popover's material follows the SDK the app links against, and a build with Xcode 26 shows a
   panel too transparent to read.
 - Not sandboxed (see Approaches). Hardened runtime, Developer ID signing, notarized.
@@ -1012,7 +1012,7 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
   new tag. The appcast lists only the latest release.
 - A workflow on every pull request and every push to `main` builds the app and runs the tests,
   on the maintainer's self-hosted pool `prince-clockin-macos`: a fresh macOS VM per job with Xcode
-  27.2, no secrets and no local network. A fork's pull request runs on GitHub's `xcode-27`, since
+  27.3, no secrets and no local network. A fork's pull request runs on GitHub's `xcode-27`, since
   the pool refuses a fork's job.
 - CodeQL scans the app, the core package and the workflows on GitHub-hosted runners, on every push
   to `main`, weekly, and on each pull request that changes Swift, `project.yml` or a workflow. It
