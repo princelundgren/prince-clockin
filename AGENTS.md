@@ -20,7 +20,7 @@ Everything in this repository is public: code, docs, commit messages, issues and
   `xcode-27` instead. The release's build, signing and upload jobs and CodeQL run on GitHub-hosted
   runners; the release's test job reuses CI, in the pool. Every action is pinned by full commit
   SHA, except the AI review (`.github/workflows/ai-review.yml`): it calls
-  `princelundgren/prince-gemini-pr-review-workflow/.github/workflows/ai-review.yml@v1` at its
+  `princelundgren/prince-ai-review-workflow/.github/workflows/ai-review.yml@v1` at its
   moving `v1` tag, since only that repository's maintainer can move its `v*` tags and each release
   then reaches this repository without a pull request here.
 - **Build and test** from the repository root:
