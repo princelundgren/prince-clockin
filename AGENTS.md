@@ -16,7 +16,7 @@ Everything in this repository is public: code, docs, commit messages, issues and
 - **Changes land through a pull request**, with signed commits. The AI review comments on each
   ready pull request push the maintainer makes; a fork's, a draft or a bot's gets none.
 - **CI runs on the maintainer's self-hosted pool `prince-clockin-macos`**, a fresh macOS VM per
-  job with Xcode 27.2, no secrets and no local network. A fork's pull request runs on GitHub's
+  job with Xcode 27.3, no secrets and no local network. A fork's pull request runs on GitHub's
   `xcode-27` instead. The release's build, signing and upload jobs and CodeQL run on GitHub-hosted
   runners; the release's test job reuses CI, in the pool. Every action is pinned by full commit
   SHA, except the AI review (`.github/workflows/ai-review.yml`): it calls
