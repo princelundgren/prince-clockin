@@ -22,7 +22,7 @@ jobs:
 
   release:
     needs: test
-    runs-on: xcode-27
+    runs-on: prince-clockin-macos
     timeout-minutes: 60
     environment: release
     permissions:

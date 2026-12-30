@@ -983,8 +983,9 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
   unless the user quits first (see Running logins).
 - Sparkle's license ships in the app from `PrinceClockIn/PrinceClockIn/ThirdPartyNotices.txt`, a
   copy of the pinned release's `LICENSE`; a release fails if the two differ.
-- The release workflow lives in this repository. Its build, signing and upload jobs run on
-  GitHub-hosted runners; its test job reuses the CI workflow, in the pool below. A public
+- The release workflow lives in this repository. Its build, signing and update-host upload job runs
+  in the pool below, its test job reuses the CI workflow in the same pool, and its GitHub release
+  job runs on GitHub's `ubuntu-24.04`. A public
   repository can call only public reusable workflows, and by the maintainer's policy a public
   repository's jobs run on self-hosted machines only in the CI pool below.
 - The signing, notarization and Sparkle keys are the maintainer's, shared with their other apps,
@@ -1012,8 +1013,8 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
   new tag. The appcast lists only the latest release.
 - A workflow on every pull request and every push to `main` builds the app and runs the tests,
   on the maintainer's self-hosted pool `prince-clockin-macos`: a fresh macOS VM per job with Xcode
-  27.3, no secrets and no local network. A fork's pull request runs on GitHub's `xcode-27`, since
-  the pool refuses a fork's job.
+  27.3, no secrets on CI jobs and no local network. A fork's pull request gets no macOS run, since
+  the pool refuses a fork's job. No macOS job is moved back to a GitHub-hosted runner once it has left.
 - CodeQL scans the app, the core package and the workflows on GitHub-hosted runners, on every push
   to `main`, weekly, and on each pull request that changes Swift, `project.yml` or a workflow. It
   builds the generated project itself, since CodeQL's autobuild looks for a committed Xcode project
