@@ -16,10 +16,11 @@ Everything in this repository is public: code, docs, commit messages, issues and
 - **Changes land through a pull request**, with signed commits. The AI review comments on each
   ready pull request push the maintainer makes; a fork's, a draft or a bot's gets none.
 - **CI runs on the maintainer's self-hosted pool `prince-clockin-macos`**, a fresh macOS VM per
-  job with Xcode 27.3, no secrets and no local network. A fork's pull request runs on GitHub's
-  `xcode-27` instead. The release's build, signing and upload jobs and CodeQL run on GitHub-hosted
-  runners; the release's test job reuses CI, in the pool. Every action is pinned by full commit
-  SHA, except the AI review (`.github/workflows/ai-review.yml`): it calls
+  job with Xcode 27.3, no secrets on CI jobs and no local network. A fork's pull request gets no
+  macOS run: the pool refuses its job. The release's test job and its build, signing and update-host
+  upload job run in the pool too; its GitHub release job runs on `ubuntu-24.04`, and CodeQL still
+  runs on GitHub-hosted runners, until it moves. No macOS job is moved back to a GitHub-hosted runner
+  once it has left. Every action is pinned by full commit SHA, except the AI review (`.github/workflows/ai-review.yml`): it calls
   `princelundgren/prince-ai-review-workflow/.github/workflows/ai-review.yml@v1` at its
   moving `v1` tag, since only that repository's maintainer can move its `v*` tags and each release
   then reaches this repository without a pull request here.
