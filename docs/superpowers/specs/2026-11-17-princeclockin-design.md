@@ -984,10 +984,10 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
 - Sparkle's license ships in the app from `PrinceClockIn/PrinceClockIn/ThirdPartyNotices.txt`, a
   copy of the pinned release's `LICENSE`; a release fails if the two differ.
 - The release workflow lives in this repository. Its build, signing and update-host upload job runs
-  in the pool below, its test job reuses the CI workflow in the same pool, and its GitHub release
-  job runs on GitHub's `ubuntu-24.04`. A public
-  repository can call only public reusable workflows, and by the maintainer's policy a public
-  repository's jobs run on self-hosted machines only in the CI pool below.
+  in `prince-clockin-macos`, its test job reuses the CI workflow in the same pool, and its GitHub
+  release job runs on GitHub's `ubuntu-24.04`. A public repository can call only
+  public reusable workflows, and by the maintainer's policy a public repository's jobs run on
+  self-hosted machines only in the pools below.
 - The signing, notarization and Sparkle keys are the maintainer's, shared with their other apps,
   and kept outside GitHub: the release job reads them from AWS Systems Manager Parameter Store over
   GitHub OIDC, through a role that this repository can assume only from this workflow, on a `v*`
@@ -1014,13 +1014,15 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
 - A workflow on every pull request and every push to `main` builds the app and runs the tests,
   on the maintainer's self-hosted pool `prince-clockin-macos`: a fresh macOS VM per job with Xcode
   27.3, no secrets on CI jobs and no local network. A fork's pull request gets no macOS run, since
-  the pool refuses a fork's job. No macOS job is moved back to a GitHub-hosted runner once it has left.
-- CodeQL scans the app, the core package and the workflows on GitHub-hosted runners, on every push
+  the pool refuses a fork's job. No macOS job goes to a GitHub-hosted runner, and none is moved
+  back.
+- CodeQL scans the app, the core package and the workflows, on every push
   to `main`, weekly, and on each pull request that changes Swift, `project.yml` or a workflow. It
   builds the generated project itself, since CodeQL's autobuild looks for a committed Xcode project
-  and finds only the core package. It stays off the pool, which runs one job at a time, so a scan
-  would hold up CI. The Swift scan builds with Xcode 26 on `macos-26`: CodeQL can't trace a build
-  on macOS 27 or with Xcode 27, nor analyze Swift 6.4.
+  and finds only the core package. The Swift scan builds with Xcode 26.5 on the pool
+  `prince-clockin-codeql` (a fresh macOS VM with no local network, refusing a fork's job), since
+  CodeQL can't trace a build on macOS 27 or with Xcode 27, nor analyze Swift 6.4; it shares one VM
+  with CI, so either can wait for the other. The workflow scan runs on `ubuntu-24.04`.
 - The appcast and DMGs are served from `https://updates.princelundgren.com/princeclockin/`, the
   maintainer's update host, whose address belongs to no website, so it stays stable whatever the
   website becomes (owner, 2026-11-17). Feed URL:
