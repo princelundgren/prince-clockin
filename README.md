@@ -16,9 +16,10 @@ one expires, and logs in to the ones you pick, one after another, when you click
 - **Tracks your logins**: AWS IAM Identity Center sessions (`aws sso login`), Databricks CLI
   profiles (`databricks auth login`), gcloud user accounts (`gcloud auth login`), Azure CLI
   tenants (`az login --tenant`), and any other login as a custom login.
-- **Shows at a glance** in the menu bar whether a login is about to expire or has expired, with a
-  symbol and no countdown; the symbol pulses while logging in. The panel has a tile per login,
-  in the order you drag them into in Settings → Logins, with its time left.
+- **Shows at a glance** in the menu bar whether a login is about to expire or has expired, with an
+  icon and no countdown; the icon pulses while logging in (dimmed instead with Reduce Motion on).
+  The panel has a tile per login, in the order you drag them into in Settings → Logins, with its
+  time left.
 - **Notifies once** before a login expires, 30 minutes ahead by default, which you change in
   Settings → Notifications. Logins that need it at the same time, or while the Mac slept, share
   one notification, whose Log In button starts them. With a notification schedule on in
