@@ -773,6 +773,7 @@ A token has only the meanings its row lists.
   the field; **Space** activates the focused control, such as a tile. **Escape** cancels an open
   Set Timer, else closes the panel.
 - **Tab** moves through every control in visual order; the **arrow keys** move between login tiles.
+  A list of login or preset tiles too long for the panel scrolls to the control with focus.
   Opening the panel makes its window key, with focus on the first tile.
 - Return and Escape are key equivalents (`keyboardShortcut(.defaultAction)` on the default,
   `.cancelAction` on Set Timer's Cancel, and the panel's `cancelOperation(_:)` otherwise), so

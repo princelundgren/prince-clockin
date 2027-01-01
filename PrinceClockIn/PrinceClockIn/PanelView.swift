@@ -148,7 +148,7 @@ struct PanelView: View {
         _ tiles: [(login: Login, tile: TilePresentation)], height: Double, defaults: PanelDefaults,
         keys: PanelKeyContext
     ) -> some View {
-        ScrollView {
+        FocusFollowingList(height: height, focus: focus) {
             VStack(spacing: Self.tileSpacing) {
                 ForEach(tiles, id: \.tile.id) { entry in
                     TileView(
@@ -162,8 +162,6 @@ struct PanelView: View {
             .onMoveCommand { move($0, keys: keys) }
         }
         .id(session.closings)
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(height: height)
     }
 
     /// The up and down arrows move focus between the tiles.
@@ -192,18 +190,16 @@ struct PanelView: View {
             Text("Presets")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            ScrollView {
+            FocusFollowingList(height: height, focus: focus) {
                 VStack(spacing: Self.tileSpacing) {
                     ForEach(presetTiles) { tile in
-                        PresetTileView(tile: tile) { logIn(toPreset: tile.id) }
+                        PresetTileView(tile: tile, focus: $focus) { logIn(toPreset: tile.id) }
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
                                 presetTileHeights[tile.id] = $0
                             }
                     }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(height: height)
         }
     }
 
@@ -225,6 +221,28 @@ struct PanelView: View {
             FooterIconButton(title: "Quit PrinceClockIn", systemImage: "power") {
                 NSApplication.shared.terminate(nil)
             }
+        }
+    }
+}
+
+/// One of the panel's lists, `height` tall, scrolling past that and following keyboard focus to
+/// the control `panelFocus` named.
+private struct FocusFollowingList<Content: View>: View {
+    let height: Double
+    let focus: PanelFocus?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollViewReader { scroller in
+            ScrollView { content }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: height)
+                // Else Tab sorts the clipped tiles, by position, among the controls under the list.
+                .focusSection()
+                // A scroll view doesn't scroll to keyboard focus by itself.
+                .onChange(of: focus) { _, focused in
+                    if let focused { scroller.scrollTo(focused) }
+                }
         }
     }
 }
@@ -428,6 +446,7 @@ private struct BannerView: View {
 /// help tag is also its VoiceOver hint.
 private struct PresetTileView: View {
     let tile: PresetTile
+    let focus: FocusState<PanelFocus?>.Binding
     let logIn: () -> Void
     @State private var isHovered = false
 
@@ -460,6 +479,7 @@ private struct PresetTileView: View {
         .tileFrame(tileFill(colour: nil, isHovered: isHovered))
         .help(tile.helpTag)
         .accessibilityLabel(tile.accessibilityLabel)
+        .panelFocus(focus, equals: .preset(tile.id))
     }
 }
 

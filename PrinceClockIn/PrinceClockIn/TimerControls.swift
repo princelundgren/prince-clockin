@@ -26,14 +26,15 @@ struct SetTimerForm: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .panelFocus(focus, equals: .control(id, .timerMode))
             switch draft.mode {
             case .expiresIn:
                 HStack(spacing: 4) {
                     NumberField(label: "Hours", text: $draft.hours)
-                        .focused(focus, equals: .textField(id, .hours))
+                        .panelFocus(focus, equals: .textField(id, .hours))
                     Text("hours")
                     NumberField(label: "Minutes", text: $draft.minutes)
-                        .focused(focus, equals: .textField(id, .minutes))
+                        .panelFocus(focus, equals: .textField(id, .minutes))
                         .padding(.leading, 4)
                     Text("minutes")
                 }
@@ -41,14 +42,15 @@ struct SetTimerForm: View {
                 DatePicker("Logged in at", selection: $draft.loggedInAt, displayedComponents: [.date, .hourAndMinute])
                     .datePickerStyle(.field)
                     .labelsHidden()
-                    .focused(focus, equals: .textField(id, .loggedInAt))
+                    .panelFocus(focus, equals: .textField(id, .loggedInAt))
             }
             SessionLengthPopUp(selection: $draft.sessionLength)
                 .fixedSize()
+                .panelFocus(focus, equals: .control(id, .timerLength))
             if draft.sessionLength == .custom {
                 HStack(spacing: 4) {
                     NumberField(label: "Session length in hours", text: $draft.customHours, prompt: "Hours")
-                        .focused(focus, equals: .textField(id, .customHours))
+                        .panelFocus(focus, equals: .textField(id, .customHours))
                     Text("hours")
                 }
             }
@@ -64,10 +66,12 @@ struct SetTimerForm: View {
                 Spacer()
                 Button("Cancel", action: onClose)
                     .escapeKey(defaults.cancelledByEscape == id)
+                    .panelFocus(focus, equals: .control(id, .cancelTimer))
                 Button("Set") { set() }
                     .prominent(defaults.prominent == .set(id: id))
                     .returnKey(defaults.onReturn == .set(id: id))
                     .disabled(!check.isReady)
+                    .panelFocus(focus, equals: .control(id, .confirmTimer))
             }
             .buttonStyle(.bordered)
         }
@@ -145,7 +149,7 @@ struct SessionLengthField: View {
                 HStack(spacing: 4) {
                     TextField("Session length in hours", text: text, prompt: Text("Hours"))
                         .labelsHidden()
-                        .focused(focus, equals: fieldFocus)
+                        .panelFocus(focus, equals: fieldFocus)
                         .onSubmit(store)
                         .frame(width: 70)
                     Text("hours")
