@@ -499,8 +499,8 @@ without its text, so no earlier text shows.
 
 #### Tiles
 
-- **Content:** a state symbol in its colour token, the name on one line (truncated in the middle,
-  shown in full in its help tag and to VoiceOver), a subtitle, and on the trailing side the time
+- **Content:** a state symbol in its colour token, inside a timer ring, the name on one line
+  (truncated in the middle, shown in full in its help tag and to VoiceOver), a subtitle, and on the trailing side the time
   left or a state word, or nothing for an unknown timer.
   - A tile that isn't due: the kind as its subtitle ("AWS SSO session") and the time left
     ("5h 13m") or its state word trailing. It still logs in when clicked, and while the pointer is
@@ -515,6 +515,18 @@ without its text, so no earlier text shows.
   `checkmark`; no timer `timer`; a question `questionmark.circle`; running or queued a small
   `ProgressView`; failed `exclamationmark.triangle` in Expired; still valid `clock.badge.checkmark`
   in Logged in; not yet approved `terminal`.
+- **Timer ring** (Prince, 2027-01-01): round the symbol, showing how much of the session is left
+  at a glance. A login with time left has an arc of time left ÷ session length, held within 0 to
+  1, clockwise from 12 in the state's colour over a faint track; expired, logged out and still
+  valid, the track alone; no timer and logged in with no expiry, a dashed track. A tile with
+  something pending has its symbol alone. The arc meets 3:1 against its tile's tint, and the ring
+  is hidden from VoiceOver, since the tile's label says the state and time.
+- **Refill:** the panel closes when a login's browser or Terminal takes focus, so a refill on
+  success would go unseen. The panel keeps in memory the login time it last showed for each
+  login, "none" included. When it opens, an arc whose login is newer than that, or was last shown
+  with none, sweeps from empty to its value in under a second; one that finishes while the panel
+  is open sweeps at once. Nothing sweeps the first time a login is shown after launch, or with
+  Reduce Motion on.
 - **A tile is one button:**
   - with nothing pending, due or not, a click logs it in, so a login can be renewed before it is
     due;
@@ -711,9 +723,12 @@ A token has only the meanings its row lists.
 
 - Expiring is the house Warning colour, not system orange. Expired, Running and Link are new to
   this app. The Accent passes 4.5:1 under white text.
-- Tokens colour symbols, tile tints and links. Text uses `.primary` and `.secondary`, only
-  `.primary` on a light-appearance tile tint (see Tiles), and meets 4.5:1 in light, dark and
-  Increase Contrast.
+- Tokens colour symbols, timer rings, tile tints and links. Text uses `.primary` and
+  `.secondary`, only `.primary` on a light-appearance tile tint (see Tiles), and meets 4.5:1 in
+  light, dark and Increase Contrast.
+- Contrast targets, for text, links and ring arcs, are measured with a backdrop behind the popover
+  that matches the appearance, light over white and dark over black. The popover's material lets the
+  backdrop through, so over others the link and the arcs can fall below them (Prince, 2027-01-01).
 
 #### Controls and keyboard
 
@@ -1128,10 +1143,12 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
     and the tile as they were and shows the refusal; a valid length stores on Return and when
     focus leaves the field.
   - Sparkle can postpone an update's relaunch until a batch ends, through its updater delegate.
+  - The timer ring on the real popover: its refill at an opening and while the panel is open,
+    several at once, Reduce Motion, and the arc's contrast in light, dark and Increase Contrast.
   - At 320 pt, with a 24-hour region (Swedish) as well as a 12-hour one (US), no tile's state or
     time is cut off.
   - Text meets 4.5:1 on the real popover material and tile tints, hovered or not, in light,
-    dark and Increase Contrast.
+    dark and Increase Contrast, over a matching backdrop (see Colours).
   - Dragging reorders Settings → Logins and Settings → Presets, each a `List` inside a grouped
     `Form`, and the panel's tiles follow at its next opening; a preset's "Logs in to, in order"
     reorders by drag too.

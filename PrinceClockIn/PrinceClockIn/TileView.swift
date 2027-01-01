@@ -16,6 +16,7 @@ struct TileView: View {
     @State private var output: String?
     @State private var isHovered = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -56,7 +57,7 @@ struct TileView: View {
     private func firstLine(_ tile: TilePresentation) -> some View {
         HStack(spacing: 8) {
             symbol(tile)
-                .frame(width: 20)
+                .frame(width: TimerRing.diameter)
             VStack(alignment: .leading, spacing: 1) {
                 Text(tile.name)
                     .lineLimit(1)
@@ -75,11 +76,18 @@ struct TileView: View {
     }
 
     @ViewBuilder private func symbol(_ tile: TilePresentation) -> some View {
+        let colour = tile.colour.map { Color($0.rawValue) } ?? Color.secondary
         switch tile.symbol {
         case .systemImage(let name):
-            Image(systemName: name)
-                .imageScale(.large)
-                .foregroundStyle(tile.colour.map { Color($0.rawValue) } ?? Color.secondary)
+            if let ring = tile.ring {
+                TimerRing(
+                    ring: ring, mark: name, colour: colour,
+                    isAwaitingSweep: !reduceMotion && session.awaitingSweep.contains(tile.id))
+            } else {
+                Image(systemName: name)
+                    .imageScale(.large)
+                    .foregroundStyle(colour)
+            }
         case .progress:
             ProgressView()
                 .controlSize(.small)
