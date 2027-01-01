@@ -92,13 +92,15 @@ private extension SetTimerCheck {
     }
 }
 
-/// The one list of session lengths as a pop-up, for Set Timer and Settings: 8 hours to 7 days,
-/// Custom… and No timer.
+/// The one list of session lengths as a pop-up, for Set Timer, the setup list and Settings: 8 hours
+/// to 7 days, Custom… and No timer. `title` is its label, which VoiceOver reads even when it is
+/// hidden.
 struct SessionLengthPopUp: View {
+    var title = "Session length"
     @Binding var selection: SessionLengthChoice
 
     var body: some View {
-        Picker("Session length", selection: $selection) {
+        Picker(title, selection: $selection) {
             ForEach(sessionLengthOptions(), id: \.choice) { option in
                 Text(option.title).tag(option.choice)
             }
@@ -117,6 +119,8 @@ struct NumberField: View {
     var body: some View {
         TextField(label, text: $text, prompt: prompt.map { Text($0) })
             .labelsHidden()
+            // The hidden label alone doesn't name the field to VoiceOver.
+            .accessibilityLabel(label)
             .multilineTextAlignment(.trailing)
             .frame(width: 44)
     }

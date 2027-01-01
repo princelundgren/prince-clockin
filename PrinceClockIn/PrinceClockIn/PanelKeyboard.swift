@@ -7,13 +7,25 @@ import SwiftUI
 enum PanelFocus: Hashable {
     case tile(UUID)
     case textField(UUID, PanelTextField)
+    /// A setup list row's checkbox, pop-up or custom hours, of a login not yet tracked.
+    case setupTick(LoginKind), setupLength(LoginKind), setupHours(LoginKind)
 
     var tile: UUID? {
         if case .tile(let id) = self { id } else { nil }
     }
 
+    var setupRow: LoginKind? {
+        switch self {
+        case .setupTick(let id), .setupLength(let id), .setupHours(let id): id
+        case .tile, .textField: nil
+        }
+    }
+
     var isTextField: Bool {
-        if case .textField = self { true } else { false }
+        switch self {
+        case .tile, .setupTick, .setupLength: false
+        case .textField, .setupHours: true
+        }
     }
 }
 

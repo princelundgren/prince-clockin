@@ -124,7 +124,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let panel = PanelView(
             appModel: appModel, updater: updater, session: panelSession,
             openSettings: { [weak self] in self?.showSettings() },
-            addLogins: { [weak self] in self?.showSettingsOpeningAddMenu() })
+            addLogins: { [weak self] in self?.showSettingsOpeningAddMenu() },
+            addCustomLogin: { [weak self] in self?.showSettingsOnNewCustomLogin() })
         let hosting = PanelHostingController(rootView: panel)
         hosting.sizingOptions = .preferredContentSize
         hosting.onCancel = { [weak self] in self?.panelCancelled() }
@@ -240,20 +241,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Add Logins…: Settings on Logins, whose pane opens its + menu once it has read the config
     /// files.
     private func showSettingsOpeningAddMenu() {
-        loginsPaneRequest.isAddMenuPending = true
+        loginsPaneRequest.pending = .addMenu
+        showSettings(on: .logins)
+    }
+
+    /// Add a custom login…: Settings on Logins, whose pane opens New custom login.
+    private func showSettingsOnNewCustomLogin() {
+        loginsPaneRequest.pending = .customLogin
         showSettings(on: .logins)
     }
 }
 
 extension AppDelegate: NSWindowDelegate {
     /// Lets go of the closing Settings window, and of its autosave name, which the next window
-    /// takes, before anything can bring this one forward again. An Add Logins… it didn't get to
-    /// answer is dropped, so the next window doesn't open the + menu unasked.
+    /// takes, before anything can bring this one forward again. An Add Logins… or Add a custom
+    /// login… it didn't get to answer is dropped, so the next window opens neither unasked.
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
         window.setFrameAutosaveName("")
         settingsWindow = nil
         appModel.isSettingsShown = false
-        loginsPaneRequest.isAddMenuPending = false
+        loginsPaneRequest.pending = nil
     }
 }

@@ -2,7 +2,7 @@ import PrinceClockInCore
 import SwiftUI
 
 /// The menu bar panel: banners, the running batch, one tile per login, the log-in actions and the
-/// footer.
+/// footer; with no login tracked, the setup list or the empty state in place of the tiles.
 struct PanelView: View {
     private static let tileSpacing: CGFloat = 6
 
@@ -12,10 +12,14 @@ struct PanelView: View {
     let openSettings: () -> Void
     /// Add Logins…: Settings on Logins, with its + menu open.
     let addLogins: () -> Void
+    /// Add a custom login…: Settings on Logins, on New custom login.
+    let addCustomLogin: () -> Void
     @FocusState private var focus: PanelFocus?
     /// Each tile's height as last drawn, which sets how tall its list is.
     @State private var loginTileHeights: [UUID: CGFloat] = [:]
     @State private var presetTileHeights: [UUID: CGFloat] = [:]
+    /// The setup list's rows' full height as last drawn.
+    @State private var setupRowsHeight: CGFloat = 0
     /// The panel's height outside its two lists, as last drawn.
     @State private var heightOutsideLists: CGFloat = 0
 
@@ -36,18 +40,24 @@ struct PanelView: View {
         if case .waitingForDone(let id, _, _) = coordinator.batchCard { id } else { nil }
     }
 
+    /// The setup list, while no login is tracked and discovery found some.
+    private var setup: SetupList? { logins.isEmpty ? session.setup : nil }
+
     var body: some View {
         let tiles = tilePresentations
+        let setup = setup
         let prominent = prominentAction(
             openSetTimer: session.openSetTimer, waitingForDone: waitingForDone, tiles: tiles.map(\.tile),
-            showsLogInToDue: showsLogInToDue, isBatchRunning: coordinator.batch != nil)
+            showsLogInToDue: showsLogInToDue, isBatchRunning: coordinator.batch != nil,
+            setupCanTrack: setup.map { $0.logins(locale: .current) != nil })
         let keys = PanelKeyContext(
             prominent: prominent, openSetTimer: session.openSetTimer, isEditingText: focus?.isTextField ?? false,
             tiles: tiles.map(\.tile.id), focusedTile: focus?.tile)
         let defaults = PanelDefaults(keys: keys)
         let showsPresets = !logins.isEmpty && !coordinator.model.state.presets.isEmpty
         let listHeights = panelListHeights(
-            loginTiles: tiles.map { Double(loginTileHeights[$0.tile.id] ?? 0) },
+            loginTiles: setup != nil
+                ? [Double(setupRowsHeight)] : tiles.map { Double(loginTileHeights[$0.tile.id] ?? 0) },
             presetTiles: showsPresets ? presetTiles.map { Double(presetTileHeights[$0.id] ?? 0) } : [],
             spacing: Self.tileSpacing,
             room: session.maximumHeight.map { $0 - heightOutsideLists })
@@ -58,8 +68,12 @@ struct PanelView: View {
             if let card = coordinator.batchCard {
                 BatchCardView(card: card, coordinator: coordinator, defaults: defaults)
             }
-            if logins.isEmpty {
-                EmptyPanelView(empty: session.emptyPanel, defaults: defaults, addLogins: addLogins)
+            if let setup {
+                SetupListView(
+                    list: setupBinding(setup), rowsHeight: listHeights.logins, contentHeight: $setupRowsHeight,
+                    defaults: defaults, focus: $focus, track: track, addCustomLogin: addCustomLogin)
+            } else if logins.isEmpty {
+                EmptyPanelView(foundNothing: session.foundNothing, defaults: defaults, addLogins: addLogins)
             } else {
                 tileList(tiles, height: listHeights.logins, defaults: defaults, keys: keys)
             }
@@ -114,11 +128,19 @@ struct PanelView: View {
         session.emptyPanelReadStarted()
         let found = await coordinator.discoverCandidates()
         guard !Task.isCancelled else { return }
-        session.showEmptyPanel(
-            emptyPanel(
-                aws: found.aws, databricks: found.databricks, gcloud: found.gcloud, azure: found.azure,
-                locale: .current),
-            forOpening: opening)
+        session.showDiscovery(SetupList(found: found), forOpening: opening)
+    }
+
+    /// The session's setup list, `shown` once it is gone; an edit arriving after the panel closed
+    /// brings no list back.
+    private func setupBinding(_ shown: SetupList) -> Binding<SetupList> {
+        Binding(
+            get: { session.setup ?? shown },
+            set: { if session.setup != nil { session.setup = $0 } })
+    }
+
+    private func track(_ logins: [Login]) {
+        for login in logins { coordinator.addLogin(login) }
     }
 
     /// The tiles, new for each opening of the panel, so a form or output left open doesn't come back.
@@ -230,10 +252,10 @@ private struct FooterIconButton: View {
 }
 
 /// What the panel keeps for one opening: its tiles' order and the height its screen leaves it, both
-/// taken as it opens, what discovery found while no login is tracked, the open Set Timer and its
-/// drafts, and whether the Notifications off banner was on screen. Closing the panel clears it and
-/// counts the closing, which gives the tiles new state for the next opening; each showing is
-/// counted too, for the focus it starts with.
+/// taken as it opens, what discovery found while no login is tracked, with the setup list's ticks
+/// and lengths, the open Set Timer and its drafts, and whether the Notifications off banner was on
+/// screen. Closing the panel clears it and counts the closing, which gives the tiles new state for
+/// the next opening; each showing is counted too, for the focus it starts with.
 @MainActor
 @Observable
 final class PanelSession {
@@ -243,7 +265,10 @@ final class PanelSession {
     private(set) var order: [UUID] = []
     /// The most height the panel can take on the screen it opens on, if known.
     private(set) var maximumHeight: Double?
-    private(set) var emptyPanel: EmptyPanel?
+    /// Discovery answered and found no login, for the empty panel to say.
+    private(set) var foundNothing = false
+    /// What the setup list offers and holds; `nil` until discovery finds a login.
+    var setup: SetupList?
     /// The login whose Set Timer is open; one at a time.
     private(set) var openSetTimer: UUID?
     /// Each login's Set Timer draft. Opening another login's form keeps this one's draft, so a
@@ -291,14 +316,16 @@ final class PanelSession {
 
     /// A new discovery read for the empty panel started, so no earlier answer shows while it runs.
     func emptyPanelReadStarted() {
-        emptyPanel = nil
+        foundNothing = false
+        setup = nil
     }
 
     /// Discovery's answer for the empty panel, which arrives after the panel opens; one for an
     /// earlier opening, or arriving after the panel closed, is dropped.
-    func showEmptyPanel(_ emptyPanel: EmptyPanel, forOpening opening: Int) {
+    func showDiscovery(_ setup: SetupList?, forOpening opening: Int) {
         guard opening == openings, isOpen else { return }
-        self.emptyPanel = emptyPanel
+        foundNothing = setup == nil
+        self.setup = setup
     }
 
     /// This opening read the notification permission, and the panel shows `banners`.
@@ -329,7 +356,8 @@ final class PanelSession {
         openSetTimer = nil
         setTimerDrafts = [:]
         sessionLengthDrafts = [:]
-        emptyPanel = nil
+        foundNothing = false
+        setup = nil
         closings += 1
         return notificationsBanner.panelClosed()
     }
@@ -348,10 +376,10 @@ private struct EmptyPanelTrigger: Equatable {
     let hasNoLogins: Bool
 }
 
-/// No login tracked: the system's empty state, with what discovery found once it answers, and
-/// Add Logins….
+/// No login tracked and no setup list: the system's empty state, saying so once discovery found
+/// nothing, and Add Logins….
 private struct EmptyPanelView: View {
-    let empty: EmptyPanel?
+    let foundNothing: Bool
     let defaults: PanelDefaults
     let addLogins: () -> Void
 
@@ -359,7 +387,7 @@ private struct EmptyPanelView: View {
         ContentUnavailableView {
             Label(EmptyPanel.title, systemImage: "clock")
         } description: {
-            if let empty { Text(empty.message) }
+            if foundNothing { Text(EmptyPanel.nothingFoundMessage) }
         } actions: {
             Button("Add Logins…", action: addLogins)
                 .prominent(defaults.prominent == .addLogins)

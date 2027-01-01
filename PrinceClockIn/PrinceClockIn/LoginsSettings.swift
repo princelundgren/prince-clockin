@@ -70,9 +70,12 @@ struct LoginsSettings: View {
             if new != nil { isAddingCustomLogin = false }
         }
         .task(id: TrackedConfigNames(logins: logins)) { await discover() }
-        .onChange(of: request.isAddMenuPending, initial: true) { openRequestedAddMenu() }
+        .onChange(of: request.pending, initial: true) {
+            openRequestedAddMenu()
+            openRequestedCustomLogin()
+        }
         // A request the pane didn't get to before it went stays unanswered, never opening later.
-        .onDisappear { request.isAddMenuPending = false }
+        .onDisappear { request.pending = nil }
     }
 
     private var header: some View {
@@ -121,9 +124,16 @@ struct LoginsSettings: View {
     /// Opens the + menu for the panel's Add Logins… once the config files are read and the pane is
     /// in its window, after the current update.
     private func openRequestedAddMenu() {
-        guard request.isAddMenuPending, candidates != nil, addMenu.anchor?.window != nil else { return }
-        request.isAddMenuPending = false
+        guard request.pending == .addMenu, candidates != nil, addMenu.anchor?.window != nil else { return }
+        request.pending = nil
         Task { addMenu.show(addMenuItems, choose: choose) }
+    }
+
+    /// Opens New custom login for the setup list's Add a custom login….
+    private func openRequestedCustomLogin() {
+        guard request.pending == .customLogin else { return }
+        request.pending = nil
+        choose(.customLogin)
     }
 
     /// A found login is tracked at once and selected; Custom Login… opens New custom login.
@@ -176,8 +186,15 @@ struct LoginsSettings: View {
 @MainActor
 @Observable
 final class LoginsPaneRequest {
-    /// The panel's Add Logins… asked for the + menu, which the pane opens and then clears this.
-    var isAddMenuPending = false
+    enum Pending {
+        /// The panel's Add Logins…: the + menu.
+        case addMenu
+        /// The setup list's Add a custom login…: New custom login.
+        case customLogin
+    }
+
+    /// The request the pane has yet to open, which it then clears; a new one supersedes it.
+    var pending: Pending?
 }
 
 /// A tracked login in the list: its kind's symbol, its name and its subtitle.

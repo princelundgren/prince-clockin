@@ -53,11 +53,13 @@ one expires, and logs in to the ones you pick, one after another, when you click
 3. Open PrinceClockIn. It lives in the menu bar, with no Dock icon, and asks once for permission
    to send notifications. The first custom login that runs a command also asks for permission to
    control Terminal.
-4. Click the menu bar icon, then **Add Logins…**. Settings opens on Logins with its + menu: the AWS
-   SSO sessions, Databricks profiles, gcloud accounts and Azure CLI tenants found in your config
-   files, and Custom Login…; one it doesn't list yet is set up with its CLI first
-   ([Set up your logins](#set-up-your-logins)). To keep the timers running after you log out or
-   restart, turn on **Launch at login** in Settings → General; it is off by default.
+4. Click the menu bar icon. The panel lists the AWS SSO sessions, Databricks profiles, gcloud
+   accounts and Azure CLI tenants found in your config files: pick how long each sign-in lasts,
+   untick any you don't want, and click **Track N Logins**. To keep the timers running after you
+   log out or restart, turn on **Launch at login** there; it is off by default.
+5. Add more later from the + menu in Settings → Logins, which also has Custom Login…; one it
+   doesn't list yet is set up with its CLI first ([Set up your logins](#set-up-your-logins)). With
+   none found at first, the panel's **Add Logins…** opens that menu.
 
 After that, PrinceClockIn updates itself with [Sparkle](https://sparkle-project.org). It checks
 once a day; when an update is waiting, a dot appears beside the menu bar icon, the panel says

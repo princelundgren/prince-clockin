@@ -1,12 +1,6 @@
 ---
-status: building
-governs:
-  - PrinceClockInCore/Sources/PrinceClockInCore/Tiles.swift
-  - PrinceClockInCore/Sources/PrinceClockInCore/RingSightings.swift
-  - PrinceClockIn/PrinceClockIn/TileView.swift
-  - PrinceClockIn/PrinceClockIn/TimerRing.swift
-  - PrinceClockIn/PrinceClockIn/PanelView.swift
-  - PrinceClockIn/PrinceClockIn/AppDelegate.swift
+status: superseded
+superseded_by: docs/superpowers/specs/2026-11-17-princeclockin-design.md
 ---
 
 # PrinceClockIn: timer rings and first run
@@ -109,8 +103,3 @@ anything is tracked.
 list's sections, defaults, button title and the logins it produces; each is tested with
 `swift test`. The drawing, the animation and the controls are checked by hand on a Mac, in light,
 dark, Increase Contrast, Reduce Motion, VoiceOver and Keyboard Navigation.
-
-## When built
-
-The same change folds this into the main design (Panel, Tiles, empty states), updates the README's
-text and panel images, and retires this file.
