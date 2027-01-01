@@ -2,6 +2,7 @@
 status: building
 governs:
   - PrinceClockInCore/Sources/PrinceClockInCore/Tiles.swift
+  - PrinceClockInCore/Sources/PrinceClockInCore/RingSightings.swift
   - PrinceClockIn/PrinceClockIn/TileView.swift
 ---
 
