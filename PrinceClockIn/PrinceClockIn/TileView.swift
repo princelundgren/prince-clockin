@@ -36,6 +36,8 @@ struct TileView: View {
             }
         }
         .tileFrame(tileFill(colour: tile.colour, isHovered: isHovered && tile.clickLogsIn))
+        // On the whole tile, so focusing its button scrolls all of it into view.
+        .id(PanelFocus.tile(tile.id))
         .onChange(of: tile.detail) { output = nil }
     }
 
@@ -131,17 +133,21 @@ struct TileView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if offersAutomationSettings {
                     Button("Open System Settings…") { NSWorkspace.shared.open(AppLinks.automationSettings) }
+                        .panelFocus(focus, equals: .control(tile.id, .openAutomationSettings))
                 }
                 HStack {
                     Button("Try Again") { logIn() }
                         .prominent(defaults.prominent == .tryAgain(id: tile.id))
                         .returnKey(defaults.onReturn == .tryAgain(id: tile.id))
+                        .panelFocus(focus, equals: .control(tile.id, .tryAgain))
                     if output == nil {
                         Button("Show Output…") {
                             Task { output = await coordinator.output(for: login.id) ?? "No output." }
                         }
+                        .panelFocus(focus, equals: .control(tile.id, .output))
                     } else {
                         Button("Hide Output") { output = nil }
+                            .panelFocus(focus, equals: .control(tile.id, .output))
                     }
                 }
                 if let output {
@@ -156,12 +162,21 @@ struct TileView: View {
             case .possibleLogin(let question, let confirmTitle):
                 Text(question)
                     .fixedSize(horizontal: false, vertical: true)
+                // A row of its own, wrapping: a title with a date is wider than the tile.
+                Button { coordinator.confirmPossibleLogin(id: login.id) } label: {
+                    Text(confirmTitle)
+                        // The button style's own limit is one line.
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .prominent(defaults.prominent == .markAsLoggedInAt(id: tile.id))
+                .returnKey(defaults.onReturn == .markAsLoggedInAt(id: tile.id))
+                .panelFocus(focus, equals: .control(tile.id, .markAsLoggedIn))
                 HStack {
-                    Button(confirmTitle) { coordinator.confirmPossibleLogin(id: login.id) }
-                        .prominent(defaults.prominent == .markAsLoggedInAt(id: tile.id))
-                        .returnKey(defaults.onReturn == .markAsLoggedInAt(id: tile.id))
                     Button("Log In") { logIn() }
+                        .panelFocus(focus, equals: .control(tile.id, .logInAgain))
                     Button("Set Timer…") { openSetTimer() }
+                        .panelFocus(focus, equals: .control(tile.id, .setTimer))
                 }
             case .stillValid(let message):
                 Text(message)
@@ -169,6 +184,7 @@ struct TileView: View {
                 Button("Edit Session Length…") { showsSessionLengthField = true }
                     .buttonStyle(.link)
                     .foregroundStyle(Color("Link"))
+                    .panelFocus(focus, equals: .control(tile.id, .editSessionLength))
             case .notYetApproved(let command):
                 Text("This command hasn't run on this Mac yet:")
                 Text(command)
@@ -177,7 +193,9 @@ struct TileView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("Run It") { coordinator.approveAndLogIn(login.id) }
+                        .panelFocus(focus, equals: .control(tile.id, .runIt))
                     Button("Not Now") { coordinator.dismissPendingApproval(id: login.id) }
+                        .panelFocus(focus, equals: .control(tile.id, .notNow))
                 }
             case .needsSessionLength(let prompt):
                 Text(prompt)
@@ -185,6 +203,7 @@ struct TileView: View {
                     get: { showsSessionLengthField ? .custom : .noTimer },
                     set: { choose($0) }))
                     .fixedSize()
+                    .panelFocus(focus, equals: .control(tile.id, .sessionLength))
             }
         }
         .font(.callout)
