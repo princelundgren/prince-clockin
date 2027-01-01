@@ -156,10 +156,16 @@ struct TileView: View {
             case .possibleLogin(let question, let confirmTitle):
                 Text(question)
                     .fixedSize(horizontal: false, vertical: true)
+                // A row of its own, wrapping: a title with a date is wider than the tile.
+                Button { coordinator.confirmPossibleLogin(id: login.id) } label: {
+                    Text(confirmTitle)
+                        // The button style's own limit is one line.
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .prominent(defaults.prominent == .markAsLoggedInAt(id: tile.id))
+                .returnKey(defaults.onReturn == .markAsLoggedInAt(id: tile.id))
                 HStack {
-                    Button(confirmTitle) { coordinator.confirmPossibleLogin(id: login.id) }
-                        .prominent(defaults.prominent == .markAsLoggedInAt(id: tile.id))
-                        .returnKey(defaults.onReturn == .markAsLoggedInAt(id: tile.id))
                     Button("Log In") { logIn() }
                     Button("Set Timer…") { openSetTimer() }
                 }
