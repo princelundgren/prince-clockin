@@ -499,8 +499,8 @@ without its text, so no earlier text shows.
 
 #### Tiles
 
-- **Content:** a state symbol in its colour token, the name on one line (truncated in the middle,
-  shown in full in its help tag and to VoiceOver), a subtitle, and on the trailing side the time
+- **Content:** a state symbol in its colour token, inside a timer ring, the name on one line
+  (truncated in the middle, shown in full in its help tag and to VoiceOver), a subtitle, and on the trailing side the time
   left or a state word, or nothing for an unknown timer.
   - A tile that isn't due: the kind as its subtitle ("AWS SSO session") and the time left
     ("5h 13m") or its state word trailing. It still logs in when clicked, and while the pointer is
@@ -511,10 +511,22 @@ without its text, so no earlier text shows.
   - Log In is plain `.primary` text, not a chip, since the whole tile is the button; on the tile
     Return logs in, it is bold (owner, 2026-11-20).
   - State and time are never cut off at 320 pt; a subtitle that doesn't fit drops the kind first.
-- **Symbols:** expired `xmark.circle`; expiring `clock`; ok and logged in with no expiry
-  `checkmark.circle`; no timer `timer`; a question `questionmark.circle`; running or queued a small
+- **Symbols:** expired `xmark`; expiring `clock`; ok and logged in with no expiry
+  `checkmark`; no timer `timer`; a question `questionmark.circle`; running or queued a small
   `ProgressView`; failed `exclamationmark.triangle` in Expired; still valid `clock.badge.checkmark`
   in Logged in; not yet approved `terminal`.
+- **Timer ring** (Prince, 2027-01-01): round the symbol, showing how much of the session is left
+  at a glance. A login with time left has an arc of time left ÷ session length, held within 0 to
+  1, clockwise from 12 in the state's colour over a faint track; expired, logged out and still
+  valid, the track alone; no timer and logged in with no expiry, a dashed track. A tile with
+  something pending has its symbol alone. The arc meets 3:1 against its tile's tint, and the ring
+  is hidden from VoiceOver, since the tile's label says the state and time.
+- **Refill:** the panel closes when a login's browser or Terminal takes focus, so a refill on
+  success would go unseen. The panel keeps in memory the login time it last showed for each
+  login, "none" included. When it opens, an arc whose login is newer than that, or was last shown
+  with none, sweeps from empty to its value in under a second; one that finishes while the panel
+  is open sweeps at once. Nothing sweeps the first time a login is shown after launch, or with
+  Reduce Motion on.
 - **A tile is one button:**
   - with nothing pending, due or not, a click logs it in, so a login can be renewed before it is
     due;
@@ -539,10 +551,8 @@ without its text, so no earlier text shows.
     (owner, 2026-11-19). After a sleep, each login asks on its own tile. A time on another day
     reads "yesterday at 23:38", or "on 17 Nov 2026 at 23:38" where the locale has no word for the
     day.
-  - **Still valid:** "Its 1-day timer ran out, but Databricks says the login still works. The
-    session length may be too short." ("but gcloud says" for a gcloud account, "but the Azure CLI
-    says" for an Azure tenant) with Edit Session Length…. Its subtitle carries the check, as
-    Settings shows it: "Checked 22:30 · valid".
+  - **Still valid:** "The session length may be too short.", with an Edit Session Length… link.
+    Its subtitle carries the check, as Settings shows it: "Checked 22:30 · valid".
   - **Not yet approved:** "This command hasn't run on this Mac yet:", the command, then Run It and
     Not Now. Run It is never the default and never prominent.
   - **Session length:** a Databricks login that logged in with no session length asks for it (see
@@ -709,17 +719,20 @@ A token has only the meanings its row lists.
 | Logged in | a login with time left, still valid, or logged in with no expiry | `#1E7466` | `#4DB8A6` | `#155B50` | `#7FD3C5` |
 | Running | a login in progress or queued | `#5B45B5` | `#B8A8F0` | `#47358F` | `#D2C8F8` |
 | Accent | the one prominent button's fill, under white text | `#3A78AC` | `#3A78AC` | `#2F6797` | `#2F6797` |
-| Link | inline links in About and Settings → Logins | `#2F6797` | `#8FC3EA` | `#24557F` | `#B5D8F3` |
+| Link | inline links in About, Settings → Logins and a Still valid tile | `#2F6797` | `#8FC3EA` | `#24557F` | `#B5D8F3` |
 
 - Expiring is the house Warning colour, not system orange. Expired, Running and Link are new to
   this app. The Accent passes 4.5:1 under white text.
-- Tokens colour symbols, tile tints and links. Text uses `.primary` and `.secondary`, only
-  `.primary` on a light-appearance tile tint (see Tiles), and meets 4.5:1 in light, dark and
-  Increase Contrast.
+- Tokens colour symbols, timer rings, tile tints and links. Text uses `.primary` and
+  `.secondary`, only `.primary` on a light-appearance tile tint (see Tiles), and meets 4.5:1 in
+  light, dark and Increase Contrast.
+- Contrast targets, for text, links and ring arcs, are measured with a backdrop behind the popover
+  that matches the appearance, light over white and dark over black. The popover's material lets the
+  backdrop through, so over others the link and the arcs can fall below them (Prince, 2027-01-01).
 
 #### Controls and keyboard
 
-- Panel buttons, except the tiles and the footer's, are `.bordered` at `controlSize(.regular)`
+- Panel buttons, except the tiles, the footer's and Still valid's link, are `.bordered` at `controlSize(.regular)`
   (28 pt); a tile, login or preset, is one plain button over its whole first line. Settings rows may
   use `.small`. One `.borderedProminent` per view: the state's single default, in this order: Set in
   an open Set Timer, Done while a custom login waits, Log In to N Due, the first due tile's own
@@ -1115,8 +1128,8 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
   - The menu bar glyph's pulse shows in the menu bar, on every display, and Reduce Motion turns it
     into the dimmed glyph.
   - Every SF Symbol named here exists on macOS 26: the empty panel's `clock`, and the
-    tiles' and Settings' `exclamationmark.triangle`, `timer`, `xmark.circle`,
-    `clock.badge.checkmark`, `checkmark.circle`, `questionmark.circle`, `terminal`, `cloud` and
+    tiles' and Settings' `exclamationmark.triangle`, `timer`, `xmark`,
+    `clock.badge.checkmark`, `checkmark`, `questionmark.circle`, `terminal`, `cloud` and
     `square.stack.3d.up`, Settings' kind symbols `person.badge.key` (gcloud) and `building.2`, the Settings sidebar's `person.badge.key`, `list.bullet`, `bell`,
     `gearshape` and `info.circle`, Settings' + and − as `plus` and `minus`, the preset tiles'
     `rectangle.stack`, and the footer's `gear` and `power`.
@@ -1130,10 +1143,12 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
     and the tile as they were and shows the refusal; a valid length stores on Return and when
     focus leaves the field.
   - Sparkle can postpone an update's relaunch until a batch ends, through its updater delegate.
+  - The timer ring on the real popover: its refill at an opening and while the panel is open,
+    several at once, Reduce Motion, and the arc's contrast in light, dark and Increase Contrast.
   - At 320 pt, with a 24-hour region (Swedish) as well as a 12-hour one (US), no tile's state or
     time is cut off.
   - Text meets 4.5:1 on the real popover material and tile tints, hovered or not, in light,
-    dark and Increase Contrast.
+    dark and Increase Contrast, over a matching backdrop (see Colours).
   - Dragging reorders Settings → Logins and Settings → Presets, each a `List` inside a grouped
     `Form`, and the panel's tiles follow at its next opening; a preset's "Logs in to, in order"
     reorders by drag too.

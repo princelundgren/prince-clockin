@@ -59,11 +59,11 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
         let unknown = tile(noTimer())
         let valid = tile(stillValid(checkedAt: now.addingTimeInterval(-10 * minute)))
 
-        #expect(ok.symbol == .systemImage("checkmark.circle"))
+        #expect(ok.symbol == .systemImage("checkmark"))
         #expect(ok.colour == .loggedIn)
         #expect(expiring.symbol == .systemImage("clock"))
         #expect(expiring.colour == .expiring)
-        #expect(expired.symbol == .systemImage("xmark.circle"))
+        #expect(expired.symbol == .systemImage("xmark"))
         #expect(expired.colour == .expired)
         #expect(unknown.symbol == .systemImage("timer"))
         #expect(unknown.colour == nil)
@@ -81,6 +81,7 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
 
         #expect(failed.symbol == .systemImage("exclamationmark.triangle"))
         #expect(failed.colour == .expired)
+        #expect(failed.ring == nil)
         #expect(question.symbol == .systemImage("questionmark.circle"))
         #expect(question.colour == nil)
         #expect(running.symbol == .progress)
@@ -96,6 +97,7 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
 
         #expect(approval.symbol == .systemImage("terminal"))
         #expect(approval.colour == nil)
+        #expect(approval.ring == nil)
     }
 
     @Test func colourTokensNameTheAssetCatalogColours() {
@@ -103,6 +105,42 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
         #expect(ColourToken.expiring.rawValue == "Expiring")
         #expect(ColourToken.loggedIn.rawValue == "LoggedIn")
         #expect(ColourToken.running.rawValue == "Running")
+    }
+
+    // MARK: Ring
+
+    @Test func aTimedLoginsRingIsTheShareOfItsSessionLeft() {
+        var quarter = login(remaining: 2 * hour, now: now)
+        quarter.sessionLength = 8 * hour
+        quarter.loginTime = now.addingTimeInterval(-6 * hour)
+        var expiring = login(remaining: 15 * minute, now: now)
+        expiring.sessionLength = hour
+        expiring.loginTime = now.addingTimeInterval(-45 * minute)
+
+        #expect(tile(quarter).ring == .arc(fraction: 0.25))
+        #expect(tile(expiring).ring == .arc(fraction: 0.25))
+    }
+
+    @Test func aRingNeverShowsMoreThanAFullSession() {
+        var early = login(remaining: 5 * hour, now: now)
+        early.sessionLength = 8 * hour
+        early.loginTime = now.addingTimeInterval(hour)
+
+        #expect(tile(early).ring == .arc(fraction: 1))
+    }
+
+    @Test func aStateWithNoKnownFractionDrawsNoArc() {
+        #expect(tile(login(remaining: -40 * minute, now: now)).ring == .empty)
+        #expect(tile(stillValid(checkedAt: now.addingTimeInterval(-10 * minute))).ring == .empty)
+        #expect(tile(noTimer()).ring == .dashed)
+    }
+
+    @Test func aPendingTileHasNoRing() {
+        let waiting = login(remaining: 5 * hour, now: now)
+
+        for facts in [TileFacts(activity: .running), TileFacts(activity: .queued), TileFacts(possibleLoginAt: now)] {
+            #expect(tile(waiting, facts: facts).ring == nil)
+        }
     }
 
     // MARK: Subtitle and trailing
@@ -134,8 +172,9 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
         let vpn = Login(displayName: "vpn", kind: .custom(command: nil), loginTime: now.addingTimeInterval(-hour))
 
         for loggedIn in [tile(research), tile(vpn)] {
-            #expect(loggedIn.symbol == .systemImage("checkmark.circle"))
+            #expect(loggedIn.symbol == .systemImage("checkmark"))
             #expect(loggedIn.colour == .loggedIn)
+            #expect(loggedIn.ring == .dashed)
             #expect(loggedIn.trailing == .stateWord("Logged in"))
             #expect(!loggedIn.isDue)
         }
@@ -196,6 +235,8 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
         dev.invalidationReason = .loggedOut
 
         #expect(tile(dev).subtitle == .status("Logged out"))
+        #expect(tile(dev).symbol == .systemImage("xmark"))
+        #expect(tile(dev).ring == .empty)
     }
 
     @Test func aProfileFoundInvalidCountsFromWhenItWasFound() {
@@ -382,25 +423,8 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
     }
 
     @Test func aStillValidTileSaysItsSessionLengthMayBeTooShort() {
-        #expect(tile(stillValid(checkedAt: now)).detail == .stillValid(
-            message: "Its 1-day timer ran out, but Databricks says the login still works. The session length may be too short."))
-    }
-
-    @Test func aStillValidGcloudTileNamesGcloud() {
-        var valid = stillValid(checkedAt: now)
-        valid.kind = .gcloudAccount(account: "dev@example.com")
-
-        #expect(tile(valid).detail == .stillValid(
-            message: "Its 1-day timer ran out, but gcloud says the login still works. The session length may be too short."))
-    }
-
-    @Test func aStillValidAzureTileNamesTheAzureCLI() {
-        var valid = stillValid(checkedAt: now)
-        valid.kind = .azureTenant(user: "dev@example.com", tenant: "00000000-0000-0000-0000-000000000001")
-
-        #expect(tile(valid).detail == .stillValid(
-            message: "Its 1-day timer ran out, but the Azure CLI says the login still works. The session length may be "
-                + "too short."))
+        #expect(tile(stillValid(checkedAt: now)).detail
+            == .stillValid(message: "The session length may be too short."))
     }
 
     @Test func anAzureLoginWithNoSessionLengthShowsLoggedInAndDoesntAsk() {
@@ -411,7 +435,8 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
         let presentation = tile(loggedIn)
 
         #expect(presentation.detail == nil)
-        #expect(presentation.symbol == .systemImage("checkmark.circle"))
+        #expect(presentation.symbol == .systemImage("checkmark"))
+        #expect(presentation.ring == .dashed)
         #expect(presentation.accessibilityLabel.hasPrefix("Contoso Dev, Azure CLI tenant, logged in"))
     }
 
@@ -423,7 +448,8 @@ private func noTimer(_ name: String = "analytics-prod") -> Login {
         let presentation = tile(loggedIn)
 
         #expect(presentation.detail == nil)
-        #expect(presentation.symbol == .systemImage("checkmark.circle"))
+        #expect(presentation.symbol == .systemImage("checkmark"))
+        #expect(presentation.ring == .dashed)
         #expect(presentation.accessibilityLabel.hasPrefix("dev@example.com, gcloud account, logged in"))
     }
 

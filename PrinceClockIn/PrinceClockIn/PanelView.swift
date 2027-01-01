@@ -96,6 +96,11 @@ struct PanelView: View {
         }
         .onChange(of: appModel.panelBanners) { _, banners in session.show(banners) }
         .onChange(of: session.showings) { focus = tiles.first.map { .tile($0.tile.id) } }
+        .onChange(of: tiles.map { RingSighting(login: $0.login, tile: $0.tile) }) { _, sightings in
+            // With the panel closed, a sighting would use up a sweep nobody sees.
+            guard session.isOpen, session.prepareSweeps(sightings) else { return }
+            Task { session.playSweeps() }
+        }
         .task(id: EmptyPanelTrigger(opening: session.openings, hasNoLogins: logins.isEmpty)) {
             await discoverForEmptyPanel()
         }
@@ -249,6 +254,10 @@ final class PanelSession {
     private(set) var openings = 0
     private(set) var showings = 0
     private(set) var closings = 0
+    /// The logins whose ring is drawn empty until `playSweeps()`.
+    private(set) var awaitingSweep: Set<UUID> = []
+    /// Kept across closings, so a login made while the panel was closed sweeps at its next opening.
+    @ObservationIgnored private var ringSightings = RingSightings()
     @ObservationIgnored private var notificationsBanner = NotificationsBannerSighting()
 
     func open(order: [UUID], maximumHeight: Double?) {
@@ -256,6 +265,23 @@ final class PanelSession {
         self.maximumHeight = maximumHeight
         openings += 1
         notificationsBanner.panelOpened()
+    }
+
+    /// From `open` until `close`.
+    var isOpen: Bool { closings < openings }
+
+    /// Records the rings the panel shows now, and holds empty those that are to sweep. Returns
+    /// whether any is newly to sweep.
+    @discardableResult
+    func prepareSweeps(_ sightings: [RingSighting]) -> Bool {
+        let sweeping = ringSightings.show(sightings)
+        awaitingSweep.formUnion(sweeping)
+        return !sweeping.isEmpty
+    }
+
+    /// Lets the held rings sweep to their values; call once they are on screen empty.
+    func playSweeps() {
+        awaitingSweep = []
     }
 
     /// The panel is on screen and its window key.
@@ -271,7 +297,7 @@ final class PanelSession {
     /// Discovery's answer for the empty panel, which arrives after the panel opens; one for an
     /// earlier opening, or arriving after the panel closed, is dropped.
     func showEmptyPanel(_ emptyPanel: EmptyPanel, forOpening opening: Int) {
-        guard opening == openings, closings < openings else { return }
+        guard opening == openings, isOpen else { return }
         self.emptyPanel = emptyPanel
     }
 
@@ -306,6 +332,12 @@ final class PanelSession {
         emptyPanel = nil
         closings += 1
         return notificationsBanner.panelClosed()
+    }
+}
+
+extension RingSighting {
+    init(login: Login, tile: TilePresentation) {
+        self.init(id: login.id, ring: tile.ring, loginTime: login.loginTime)
     }
 }
 
@@ -377,7 +409,7 @@ private struct PresetTileView: View {
                 Image(systemName: "rectangle.stack")
                     .imageScale(.large)
                     .foregroundStyle(Color.secondary)
-                    .frame(width: 20)
+                    .frame(width: TimerRing.diameter)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tile.title)
                     Text(tile.subtitle)

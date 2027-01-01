@@ -136,13 +136,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Its times are brought up to the clock first, since the last tick may be hours old. The panel
     /// may reach from under the status item to the bottom of its screen's visible area.
     func popoverWillShow(_ notification: Notification) {
-        appModel.coordinator.refresh()
+        let coordinator = appModel.coordinator
+        coordinator.refresh()
         appModel.isPanelShown = true
         let maximumHeight = statusItem?.button?.window.flatMap { window in
             window.screen.map { window.frame.minY - $0.visibleFrame.minY - Self.popoverMargin }
         }
         panelSession.open(
-            order: appModel.coordinator.model.state.logins.map(\.id), maximumHeight: maximumHeight.map(Double.init))
+            order: coordinator.model.state.logins.map(\.id), maximumHeight: maximumHeight.map(Double.init))
+        panelSession.prepareSweeps(coordinator.model.state.logins.compactMap { login in
+            coordinator.tile(for: login.id, locale: .current, calendar: .current)
+                .map { RingSighting(login: login, tile: $0) }
+        })
     }
 
     /// The panel's content is built once, so what it shows from the system is read on each showing.
@@ -150,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverDidShow(_ notification: Notification) {
         appModel.coordinator.markPanelShown()
         panelSession.didShow()
+        panelSession.playSweeps()
         Task {
             await appModel.refreshNotificationPermission()
             panelSession.permissionRefreshed(showing: appModel.panelBanners)
