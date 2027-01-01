@@ -51,7 +51,7 @@ struct SettingsView: View {
             case .logins: LoginsSettings(appModel: appModel, request: loginsPaneRequest)
             case .presets: PresetsSettings(coordinator: appModel.coordinator)
             case .notifications: NotificationsSettings(appModel: appModel)
-            case .general: GeneralSettings(appModel: appModel)
+            case .general: GeneralSettings()
             case .about: AboutSettings(updater: updater)
             }
         }
@@ -270,57 +270,14 @@ private struct WorkingHoursSection: View {
 // MARK: General
 
 /// Settings → General: Launch at login.
-/// The login item's status is read again when the pane appears and when the app becomes active,
-/// since the user can change it in System Settings.
 private struct GeneralSettings: View {
-    let appModel: AppModel
-    @State private var launchAtLoginStatus = LaunchAtLoginStatus.off
-    @State private var launchAtLoginFailure: LaunchAtLoginFailure?
-
     var body: some View {
-        let launchAtLogin = launchAtLoginSetting(status: launchAtLoginStatus, failure: launchAtLoginFailure)
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Toggle("Launch at login", isOn: launchAtLoginBinding(isOn: launchAtLogin.isOn))
-                    SettingsNote("PrinceClockIn opens automatically when you log in to your Mac.")
-                    switch launchAtLogin.note {
-                    case .needsApproval(let note):
-                        HStack {
-                            SettingsNote(note)
-                            Spacer()
-                            Button("Open…", action: LaunchAtLogin.openLoginItemsSettings)
-                                .controlSize(.small)
-                        }
-                    case .failed(let note):
-                        SettingsNote(note)
-                    case nil:
-                        EmptyView()
-                    }
-                }
+                LaunchAtLoginToggle()
             }
         }
         .formStyle(.grouped)
-        .onAppear { launchAtLoginStatus = LaunchAtLogin.status }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            launchAtLoginStatus = LaunchAtLogin.status
-        }
-    }
-
-    /// Reads the system's answer back after each change, since registering can need the user's
-    /// approval in System Settings.
-    private func launchAtLoginBinding(isOn: Bool) -> Binding<Bool> {
-        Binding(
-            get: { isOn },
-            set: { enabled in
-                do {
-                    try LaunchAtLogin.setEnabled(enabled)
-                    launchAtLoginFailure = nil
-                } catch {
-                    launchAtLoginFailure = LaunchAtLoginFailure(turningOn: enabled, reason: error.localizedDescription)
-                }
-                launchAtLoginStatus = LaunchAtLogin.status
-            })
     }
 }
 
