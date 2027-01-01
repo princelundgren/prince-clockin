@@ -136,13 +136,13 @@ and a timer. The kinds are:
   forgotten Done can't block the queue; a user who finishes later logs in again from the tile,
   which has no way to mark it logged in (see Tiles, No actions menu).
 
-A session length is picked from one list everywhere, in Set Timer and in Settings: 8 hours,
-12 hours, 1 day, 3 days, 7 days, Custom… (any number of hours or days) and No timer, which leaves
+A session length is picked from one list everywhere, in Set Timer, in the setup list and in
+Settings: 8 hours, 12 hours, 1 day, 3 days, 7 days, Custom… (any number of hours or days) and No timer, which leaves
 the session length unknown.
 
 The app discovers AWS SSO sessions, Databricks profiles, gcloud accounts and Azure CLI tenants and
-offers the ones not yet tracked in Settings' + menu. The user picks which to track, so nothing is
-tracked unasked.
+offers the ones not yet tracked in Settings' + menu, and, while no login is tracked, in the panel's
+setup list (see Panel). The user picks which to track, so nothing is tracked unasked.
 It reads `~/.aws/config` and `~/.databrickscfg`, or the files `AWS_CONFIG_FILE` and
 `DATABRICKS_CONFIG_FILE` name (a leading `~` expanded), and gcloud's `credentials.db`. Of that
 store it reads only `account_id` and `rowid`, opened read-only and waiting up to 200 ms on a write
@@ -484,10 +484,34 @@ it hasn't, the presets keep up to three tiles, and half of a fourth when more fo
 list scrolls sooner; any room left after the logins goes to the presets (owner, 2026-11-20).
 `panelListHeights` in the core holds the rule.
 
-**Empty states**: with no login tracked, the panel shows SwiftUI's `ContentUnavailableView` in
-place of the tiles: a `clock` symbol, "No Logins Yet", what discovery found ("Found 3
-AWS SSO sessions and 1 Databricks profile in your config files.") and Add Logins…. When nothing is
-found, the text reads "No AWS SSO sessions, Databricks profiles, gcloud accounts or Azure CLI
+**First run** (Prince, 2027-01-01): with no login tracked and at least one found, the panel shows
+the setup list in place of the tiles, so every found login is tracked with its session length in one
+step. Adding one at a time from the + menu gave a Databricks, gcloud or Azure login no length, so it
+didn't notify until one was set. A single ticked list with no lengths, quicker, was rejected for the
+same reason.
+
+- A title, "Set Up Your Logins", and "Choose how long each sign-in lasts."
+- A section per cloud with a found login: AWS, Databricks (account profiles included), Google
+  Cloud, Azure, each in the + menu's order.
+- A row per login: a checkbox, ticked; its name; a Session Length pop-up, at 8 hours for AWS and
+  No timer for the rest. Custom… shows an hours field under the row, which refuses what New custom
+  login refuses, an empty field included, with the refusal under it; Return in it commits the hours
+  and tracks nothing.
+- Under the list: "With No timer, a login has no countdown and no notification."
+- Launch at login, as in Settings → General.
+- **Track N Logins** ("Track 1 Login" for one, "Track Logins" for none), the panel's one prominent
+  button and Return's target outside an hours field, disabled with none ticked or a ticked row's
+  hours refused. It tracks the ticked logins with their lengths, in the list's order.
+- **Add a custom login…**, which opens Settings → Logins on New custom login.
+
+A long list scrolls, to the row with keyboard focus too, with everything below it staying in view.
+Ticks and lengths are dropped when the panel closes, as a Set Timer draft is. A new login's
+countdown starts at the first login the app sees, so until then its ring is dashed.
+
+**Empty states**: with no login tracked, while discovery reads or when it finds nothing, the panel
+shows SwiftUI's `ContentUnavailableView` in place of the tiles: a `clock` symbol, "No Logins Yet"
+and Add Logins…. When nothing is found, the text reads "No AWS SSO sessions, Databricks profiles,
+gcloud accounts or Azure CLI
 tenants in your config files. Log in once with the aws, databricks, gcloud or az CLI, or add your
 own command." Add Logins…
 opens Settings on Logins
@@ -495,7 +519,7 @@ with its + menu open once the pane has read the config files. The + menu is an `
 under +, since SwiftUI can't open a `Menu` programmatically. The presets are hidden while no login
 is tracked, since every preset is then empty.
 Discovery reads the config files again on each opening; while it runs, the empty state shows
-without its text, so no earlier text shows.
+without its text, so no earlier text or list shows.
 
 #### Tiles
 
@@ -517,7 +541,8 @@ without its text, so no earlier text shows.
   in Logged in; not yet approved `terminal`.
 - **Timer ring** (Prince, 2027-01-01): round the symbol, showing how much of the session is left
   at a glance. A login with time left has an arc of time left ÷ session length, held within 0 to
-  1, clockwise from 12 in the state's colour over a faint track; expired, logged out and still
+  1, clockwise from 12 in the state's colour over a faint track (chosen over a large countdown
+  above a compact list, and over a bar per tile on one 8-hour scale); expired, logged out and still
   valid, the track alone; no timer and logged in with no expiry, a dashed track. A tile with
   something pending has its symbol alone. The arc meets 3:1 against its tile's tint, and the ring
   is hidden from VoiceOver, since the tile's label says the state and time.
@@ -659,7 +684,8 @@ Minimum size 620 × 540, ideal 760 × 640, its frame saved and its last pane res
     the login's form (owner, 2026-11-21).
   - Adding a discovered login asks nothing more (owner, 2026-11-21): the owner found a Set Timer
     prompt there more confusing than useful. Its timer stays unknown until it logs in from the
-    panel or answers a "Was that you?" question.
+    panel or answers a "Was that you?" question. The setup list differs: there the length is chosen
+    once, beside the name, before anything is tracked.
 - **Presets:** the presets, which a drag reorders, and the panel's preset tiles with them, with +/−.
   A row is the preset symbol, its name and the panel tile's subtitle (its logins, or "No logins");
   with no presets the list says "No Presets" and "A preset logs in to several logins with one
@@ -692,8 +718,8 @@ Minimum size 620 × 540, ideal 760 × 640, its frame saved and its last pane res
   System Settings… (the same page as the banner's), and "Turn notifications on or off in System
   Settings → Notifications.", or while they're off, "With notifications off, only the menu bar
   shows that a login is about to expire. Turn them on in System Settings → Notifications."
-- **General:** Launch at login, with "PrinceClockIn opens automatically when you log in to your
-  Mac." under it, its needs-approval state ("Needs your approval in System
+- **General:** Launch at login, also in the setup list, with "PrinceClockIn opens automatically
+  when you log in to your Mac." under it, its needs-approval state ("Needs your approval in System
   Settings → General → Login Items." with Open…) and its error state ("Couldn't turn on launch at
   login." or "Couldn't turn off launch at login." and the system's reason, until the status shows
   the change happened). It carries no
@@ -719,7 +745,7 @@ A token has only the meanings its row lists.
 | Logged in | a login with time left, still valid, or logged in with no expiry | `#1E7466` | `#4DB8A6` | `#155B50` | `#7FD3C5` |
 | Running | a login in progress or queued | `#5B45B5` | `#B8A8F0` | `#47358F` | `#D2C8F8` |
 | Accent | the one prominent button's fill, under white text | `#3A78AC` | `#3A78AC` | `#2F6797` | `#2F6797` |
-| Link | inline links in About, Settings → Logins and a Still valid tile | `#2F6797` | `#8FC3EA` | `#24557F` | `#B5D8F3` |
+| Link | inline links in About, Settings → Logins, a Still valid tile and the setup list | `#2F6797` | `#8FC3EA` | `#24557F` | `#B5D8F3` |
 
 - Expiring is the house Warning colour, not system orange. Expired, Running and Link are new to
   this app. The Accent passes 4.5:1 under white text.
@@ -732,12 +758,14 @@ A token has only the meanings its row lists.
 
 #### Controls and keyboard
 
-- Panel buttons, except the tiles, the footer's and Still valid's link, are `.bordered` at `controlSize(.regular)`
-  (28 pt); a tile, login or preset, is one plain button over its whole first line. Settings rows may
-  use `.small`. One `.borderedProminent` per view: the state's single default, in this order: Set in
+- Panel buttons, except the tiles, the footer's, Still valid's link, the setup list's link and
+  Launch at login's Open… (`.small`), are `.bordered` at `controlSize(.regular)` (28 pt); a tile,
+  login or preset, is one plain button over its whole first line. Settings rows may use `.small`.
+  One `.borderedProminent` per view: the state's single default, in this order: Set in
   an open Set Timer, Done while a custom login waits, Log In to N Due, the first due tile's own
   action (its Log In, drawn bold instead, or Try Again when it failed), else the first question's
-  Mark as Logged In at <time>, and in the empty panel, with no batch running, Add Logins…. Nothing
+  Mark as Logged In at <time>, and with no login tracked and no batch running, the setup list's
+  Track button while it can track, else, with no setup list, Add Logins…. Nothing
   is prominent when nothing needs the user, and Cancel All, Try Again during a batch, and Run It
   never are.
 - **Return** triggers that default wherever focus is, except in a text field, where it commits
@@ -1143,6 +1171,9 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
     and the tile as they were and shows the refusal; a valid length stores on Return and when
     focus leaves the field.
   - Sparkle can postpone an update's relaunch until a batch ends, through its updater delegate.
+  - The setup list on the real popover: a long list scrolling on a short screen with the button in
+    view, Return in and outside an hours field, closing and reopening, Add a custom login…, and
+    VoiceOver and Keyboard Navigation.
   - The timer ring on the real popover: its refill at an opening and while the panel is open,
     several at once, Reduce Motion, and the arc's contrast in light, dark and Increase Contrast.
   - At 320 pt, with a 24-hour region (Swedish) as well as a 12-hour one (US), no tile's state or
