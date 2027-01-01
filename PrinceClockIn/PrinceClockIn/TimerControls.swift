@@ -102,6 +102,7 @@ private extension SetTimerCheck {
 struct SessionLengthPopUp: View {
     var title = "Session length"
     @Binding var selection: SessionLengthChoice
+    @Environment(\.labelsVisibility) private var labelsVisibility
 
     var body: some View {
         Picker(title, selection: $selection) {
@@ -110,6 +111,8 @@ struct SessionLengthPopUp: View {
             }
         }
         .pickerStyle(.menu)
+        // A shown title doesn't name the pop-up to VoiceOver; on a hidden one a label reads twice.
+        .accessibilityLabel(title, isEnabled: labelsVisibility != .hidden)
     }
 }
 
