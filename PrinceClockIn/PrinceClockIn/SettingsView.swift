@@ -151,6 +151,8 @@ struct DurationPopUp: View {
             }
         }
         .pickerStyle(.menu)
+        // A shown title doesn't name the pop-up to VoiceOver.
+        .accessibilityLabel(title)
     }
 }
 
