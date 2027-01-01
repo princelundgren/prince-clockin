@@ -1023,10 +1023,10 @@ they read "5h 13m", not "5 h 13 m" (owner, 2026-11-19); session lengths are Engl
   `prince-clockin-codeql` (a fresh macOS VM with no local network, refusing a fork's job), since
   CodeQL can't trace a build on macOS 27 or with Xcode 27, nor analyze Swift 6.4; it shares one VM
   with CI, so either can wait for the other. The workflow scan runs on `ubuntu-24.04`.
-- The appcast and DMGs are served from `https://updates.princelundgren.com/princeclockin/`, the
+- The appcast and DMGs are served from `https://updates.princeworks.app/princeclockin/`, the
   maintainer's update host, whose address belongs to no website, so it stays stable whatever the
   website becomes (owner, 2026-11-17). Feed URL:
-  `https://updates.princelundgren.com/princeclockin/appcast.xml`.
+  `https://updates.princeworks.app/princeclockin/appcast.xml`.
 - The release job uploads through a GitHub OIDC role allowed only for this repository's `release`
   environment and only on the `princeclockin/` prefix. No long-lived AWS key is stored in the
   repository. The role and the host's infrastructure are maintained outside this repository.
