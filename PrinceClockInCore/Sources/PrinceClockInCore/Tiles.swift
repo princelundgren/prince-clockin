@@ -47,6 +47,16 @@ public enum TileSymbol: Equatable, Sendable {
     case progress
 }
 
+/// The ring round a tile's symbol.
+public enum TileRing: Equatable, Sendable {
+    /// The share of the session left, from 0 to 1.
+    case arc(fraction: Double)
+    /// A track alone, for a session that is over.
+    case empty
+    /// A dashed track, for a login with no known session to measure.
+    case dashed
+}
+
 /// The line under a tile's name.
 public enum TileSubtitle: Equatable, Sendable {
     /// The login's kind, which gives way first when the line doesn't fit.
@@ -96,6 +106,8 @@ public struct TilePresentation: Equatable, Identifiable, Sendable {
     public let symbol: TileSymbol
     /// The symbol's colour and the tile's tint; `nil` for a state no token means.
     public let colour: ColourToken?
+    /// `nil` while something is pending, which the symbol then shows alone.
+    public let ring: TileRing?
     public let subtitle: TileSubtitle
     public let trailing: TileTrailing
     /// What the trailing side shows while the pointer is on the tile: Log In when a click logs in.
@@ -132,6 +144,7 @@ public func tilePresentation(
         name: login.displayName,
         symbol: pending?.symbol ?? .systemImage(timer.symbolName),
         colour: pending.map(\.colour) ?? timer.colour,
+        ring: pending == nil ? timer.ring(sessionLength: login.sessionLength) : nil,
         subtitle: timer.subtitle(kind: kind, now: now, locale: locale, calendar: calendar),
         trailing: trailing,
         trailingOnHover: clickLogsIn ? .logIn : trailing,
@@ -231,14 +244,8 @@ private func detail(
         if case .databricksProfile = login.kind, isLoggedInWithNoLength(login) {
             return .needsSessionLength(prompt: "Choose a session length")
         }
-        guard case .stillValid = timer, let length = login.sessionLength else { return nil }
-        let cli = switch login.kind {
-        case .gcloudAccount: "gcloud"
-        case .azureTenant: "the Azure CLI"
-        case .databricksProfile, .awsSSOSession, .custom: "Databricks"
-        }
-        return .stillValid(message: "Its \(sessionLengthAdjective(length)) timer ran out, but \(cli) says the "
-            + "login still works. The session length may be too short.")
+        guard case .stillValid = timer else { return nil }
+        return .stillValid(message: "The session length may be too short.")
     }
 }
 
@@ -334,11 +341,20 @@ private enum TileTimer {
 
     var symbolName: String {
         switch self {
-        case .ok, .noExpiry: "checkmark.circle"
+        case .ok, .noExpiry: "checkmark"
         case .expiring: "clock"
-        case .expired, .loggedOut: "xmark.circle"
+        case .expired, .loggedOut: "xmark"
         case .stillValid: "clock.badge.checkmark"
         case .unknown: "timer"
+        }
+    }
+
+    func ring(sessionLength: TimeInterval?) -> TileRing {
+        switch self {
+        case .ok(let remaining), .expiring(let remaining):
+            sessionLength.map { .arc(fraction: min(max(remaining / $0, 0), 1)) } ?? .dashed
+        case .expired, .loggedOut, .stillValid: .empty
+        case .noExpiry, .unknown: .dashed
         }
     }
 

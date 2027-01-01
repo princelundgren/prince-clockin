@@ -1,5 +1,8 @@
 ---
-status: draft
+status: building
+governs:
+  - PrinceClockInCore/Sources/PrinceClockInCore/Tiles.swift
+  - PrinceClockIn/PrinceClockIn/TileView.swift
 ---
 
 # PrinceClockIn: timer rings and first run

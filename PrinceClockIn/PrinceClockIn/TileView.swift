@@ -159,6 +159,8 @@ struct TileView: View {
                 Text(message)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Edit Session Length…") { showsSessionLengthField = true }
+                    .buttonStyle(.link)
+                    .foregroundStyle(Color("Link"))
             case .notYetApproved(let command):
                 Text("This command hasn't run on this Mac yet:")
                 Text(command)
