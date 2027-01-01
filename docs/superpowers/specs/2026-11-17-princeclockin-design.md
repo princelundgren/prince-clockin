@@ -1,7 +1,7 @@
 ---
 status: live
 governs: [PrinceClockIn/**, PrinceClockInCore/**, scripts/**, .github/workflows/**]
-verified: 2026-12-30
+verified: 2027-01-01
 ---
 
 # PrinceClockIn: design
