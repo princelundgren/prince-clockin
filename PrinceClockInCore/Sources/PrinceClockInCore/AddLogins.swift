@@ -97,18 +97,24 @@ public enum AddMenuItem: Equatable, Sendable {
 /// it offers Custom Login… alone.
 public func addMenu(found: DiscoveredLogins?) -> [AddMenuItem] {
     guard let found else { return [.customLogin] }
-    let workspaces = found.databricks.filter { !$0.accountLevel }
-    let accounts = found.databricks.filter(\.accountLevel)
-    let candidates = found.aws.map(AddLoginCandidate.awsSSOSession)
-        + (workspaces + accounts).map(AddLoginCandidate.databricksProfile)
-        + found.gcloud.map(AddLoginCandidate.gcloudAccount)
-        + found.azure.map(AddLoginCandidate.azureTenant)
+    let candidates = addLoginCandidates(in: found)
     guard !candidates.isEmpty else {
         return [
             .note("No new AWS SSO sessions, Databricks profiles, gcloud accounts or Azure CLI tenants"), .customLogin,
         ]
     }
     return [.header("Found in your config files")] + candidates.map(AddMenuItem.found) + [.customLogin]
+}
+
+/// What discovery found, in the order it is offered: the AWS SSO sessions, then the Databricks
+/// profiles, then the account profiles, then the gcloud accounts and the Azure CLI tenants.
+func addLoginCandidates(in found: DiscoveredLogins) -> [AddLoginCandidate] {
+    let workspaces = found.databricks.filter { !$0.accountLevel }
+    let accounts = found.databricks.filter(\.accountLevel)
+    return found.aws.map(AddLoginCandidate.awsSSOSession)
+        + (workspaces + accounts).map(AddLoginCandidate.databricksProfile)
+        + found.gcloud.map(AddLoginCandidate.gcloudAccount)
+        + found.azure.map(AddLoginCandidate.azureTenant)
 }
 
 /// Under + and −: where the + menu's logins come from, and how to set up one it doesn't list yet.
@@ -167,25 +173,14 @@ public struct NewCustomLoginDraft: Equatable, Sendable {
     public func check(locale: Locale) -> NewCustomLoginCheck {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return .needsName }
-        let length: TimeInterval?
-        switch sessionLength {
-        case .length(let listed):
-            length = listed
-        case .noTimer:
-            length = nil
-        case .custom:
-            do throws(SessionLengthRefusal) {
-                guard let typed = try PrinceClockInCore.sessionLength(fieldText: customHours, locale: locale) else {
-                    return .refused(.notANumberOfHours)
-                }
-                length = typed
-            } catch {
-                return .refused(error)
-            }
+        do throws(SessionLengthRefusal) {
+            let length = try chosenSessionLength(sessionLength, customHours: customHours, locale: locale)
+            let command = command.trimmingCharacters(in: .whitespacesAndNewlines)
+            return .ready(Login(
+                displayName: name, kind: .custom(command: command.isEmpty ? nil : command), sessionLength: length))
+        } catch {
+            return .refused(error)
         }
-        let command = command.trimmingCharacters(in: .whitespacesAndNewlines)
-        return .ready(Login(
-            displayName: name, kind: .custom(command: command.isEmpty ? nil : command), sessionLength: length))
     }
 
     /// While there is no command: Log In waits for the user to click Done.
@@ -201,4 +196,23 @@ public enum NewCustomLoginCheck: Equatable, Sendable {
     /// The session length's refusal, shown under its field.
     case refused(SessionLengthRefusal)
     case ready(Login)
+}
+
+/// The length a Session Length pop-up on `choice` gives a new login, `nil` for No timer; Custom…'s
+/// `customHours` are read as `sessionLength(fieldText:locale:)` reads them.
+/// - Throws: what that refuses, and `.notANumberOfHours` for Custom… with no hours.
+func chosenSessionLength(
+    _ choice: SessionLengthChoice, customHours: String, locale: Locale
+) throws(SessionLengthRefusal) -> TimeInterval? {
+    switch choice {
+    case .length(let listed):
+        return listed
+    case .noTimer:
+        return nil
+    case .custom:
+        guard let typed = try sessionLength(fieldText: customHours, locale: locale) else {
+            throw .notANumberOfHours
+        }
+        return typed
+    }
 }

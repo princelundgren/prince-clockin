@@ -119,4 +119,15 @@ private func tile(remaining: TimeInterval, name: String, facts: TileFacts = Tile
         #expect(vpn.isDue)
         #expect(prominentAction(openSetTimer: nil, waitingForDone: nil, tiles: [vpn], showsLogInToDue: false, isBatchRunning: false) == nil)
     }
+
+    @Test(arguments: [
+        (Bool?.none, ProminentAction?.some(.addLogins)),
+        (true, .trackLogins),
+        (false, nil),
+    ])
+    func theEmptyPanelsDefaultDependsOnTheSetupList(setupCanTrack: Bool?, expected: ProminentAction?) {
+        #expect(prominentAction(
+            openSetTimer: nil, waitingForDone: nil, tiles: [], showsLogInToDue: false, isBatchRunning: false,
+            setupCanTrack: setupCanTrack) == expected)
+    }
 }
